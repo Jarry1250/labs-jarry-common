@@ -22,26 +22,15 @@
 
 	echo "\n--- Beginning report ---\n";
 	$wiki = Peachy::newWiki( 'livingbot' );
-	$pageNames = [ "Wikipedia:Good articles/all", "Wikipedia:Good articles/all2" ];
-	$subpages = [];
+	$subpages = array_column( $wiki->categorymembers( 'Category:Lists_of_good_articles' ), "title" );
+	$subpages = array_filter( $subpages, function( $c ) { return $c !== 'Wikipedia:Good articles'; } );
 
-	// Find all valid subpages by seeing what is transcluded from those pages
-	foreach( $pageNames as $pageName ) {
-		$page = new Page( $wiki, $pageName );
-		$contents = $page->get_text();
-		$bits = explode( "User:LivingBot", $contents, 2 );
-
-		if( count( $bits ) !== 2 ) die( "Breakline not found on $pageName. Terminating.\n" );
-
-		preg_match_all( "/\{\{Wikipedia:Good articles\/([^}]+)\}\}/i", $bits[1], $matches );
-		$subpages = array_merge( $subpages, $matches[1] );
-	}
 	echo "Recognised " . count( $subpages ) . " subpages\n";
 
 	// Find the most recent edit across all those subpages
 	$timestamps = array();
 	foreach( $subpages as $subpage ) {
-		$page = new Page( $wiki, "Wikipedia:Good articles/$subpage" );
+		$page = new Page( $wiki, $subpage );
 		$timestamp = floatval( str_replace( array( "-", ":", "T", "Z" ), "", $page->get_lastedit( true ) ) );
 		array_push( $timestamps, $timestamp );
 	}
@@ -71,7 +60,7 @@
 	// Get a new combined list in memory
 	$articles = array();
 	foreach( $subpages as $subpage ) {
-		$page = new Page( $wiki, "Wikipedia:Good articles/$subpage" );
+		$page = new Page( $wiki, $subpage );
 		$contents = $page->get_text();
 		preg_match_all( "/('')?\[\[([^]:#][^]:]*)\]\]('')?/i", $contents, $temp );
 		echo count( $temp[0] ) . "-";
@@ -104,10 +93,10 @@
 		die();
 	}
 
-	// Now, through through every article and decide whether to add it to /recent
+	// Now, go through every article and decide whether to add it to /recent
 	$addeds = array();
 	$removeds = array();
-	echo "Presently listed items:\n* " . implode( $recentlist, "\n* " ) . "\n";
+	echo "Presently listed items:\n* " . implode( "\n* ", $recentlist ) . "\n";
 	foreach( $articles as $article ) {
 		$delimiter = ( strpos( $article, "|" ) > 0 ) ? '|' : ']';
 		$subitem = substr( $article, strpos( $article, "[" ), ( strpos( $article, $delimiter ) - strpos( $article, "[" ) ) );
