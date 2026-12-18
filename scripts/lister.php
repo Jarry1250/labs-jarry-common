@@ -101,7 +101,7 @@
 		$delimiter = ( strpos( $article, "|" ) > 0 ) ? '|' : ']';
 		$subitem = substr( $article, strpos( $article, "[" ), ( strpos( $article, $delimiter ) - strpos( $article, "[" ) ) );
 		$subitem = strtolower( $subitem );
-		if( strpos( $existing, $subitem ) !== false ) {
+		if( strpos( $existing, "$subitem|" ) !== false || strpos( $existing, "$subitem]" ) !== false ) {
 			// Already known to the bot
 			continue;
 		}
@@ -117,14 +117,13 @@
 		$addeds[] = $article;
 
 		// Insert new item into page text
-		$pos = strpos( $contents, "-->" ) + 3;
-		$contents = substr( $contents, 0, $pos ) . "\n$article &mdash;" . substr( $contents, $pos );
+		$contents = "\n$article &mdash;\n" . $contents;
 
 		// Record and remove final item from page text
 		$pos = strrpos( $contents, "&mdash" );
 		preg_match_all( "/('')?\[\[([^]:]*)\]\]('')?/i", substr( $contents, $pos ), $removed );
 		$removeds = array_merge( $removeds, $removed[0] );
-		$contents = substr( $contents, 0, $pos ) . "\n\n<!--\nAdd new articles to the top of the list, please, and remove the one from the bottom INCLUDING THE EM-DASH ON THE LINE BEFORE. Thanks! \n-->";
+		$contents = substr( $contents, 0, $pos ) . "\n<!--\nThis list is updated automatically by Livingbot, but if you want to update it manually, please add new articles to the top of the list, please, and remove the oldest one from the bottom INCLUDING THE EM-DASH ON THE LINE BEFORE. Thanks! \n-->";
 
 	}
 
